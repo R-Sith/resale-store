@@ -119,7 +119,7 @@ export function AccountView() {
           <button
             type="submit"
             disabled={saving}
-            className="w-full py-2.5 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--btn-accent-text)] text-xs font-medium cursor-pointer"
+            className="w-full py-2.5 rounded-md bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--btn-accent-text)] text-xs font-semibold cursor-pointer"
           >
             {saving ? t('loading') : t('save')}
           </button>

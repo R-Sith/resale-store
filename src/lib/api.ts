@@ -26,6 +26,7 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   }
 
   const res = await fetch(path, { ...options, headers });
+  const contentType = (res.headers.get('content-type') || '').toLowerCase();
   const text = await res.text();
   let data: unknown = null;
   try {
@@ -40,6 +41,13 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
         ? data.error
         : null) || `Request failed (${res.status})`;
     throw new ApiError(errMsg, res.status);
+  }
+
+  if (data === null || (text && !contentType.includes('application/json') && typeof data !== 'object')) {
+    throw new ApiError(
+      'Unable to reach the store API (received an unexpected response). Please verify the backend Worker is deployed with /api/* routed.',
+      res.status || 502,
+    );
   }
 
   return data as T;

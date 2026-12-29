@@ -31,7 +31,7 @@ export function CartDrawer() {
     >
       <div className="w-full max-w-md h-full bg-[var(--surface)] border-l border-[var(--border)] flex flex-col">
         <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
-          <h2 className="font-editorial text-lg font-normal text-[var(--text-primary)]">{t('yourCart')}</h2>
+          <h2 className="text-base font-bold text-[var(--text-primary)]">{t('yourCart')}</h2>
           <button
             type="button"
             aria-label="Close cart"
@@ -109,7 +109,7 @@ export function CartDrawer() {
           <div className="p-5 border-t border-[var(--border)] space-y-4">
             <div className="flex items-center justify-between text-sm">
               <span className="text-[var(--text-secondary)]">{t('subtotal')}</span>
-              <span className="font-mono tabular-nums font-semibold text-base text-[var(--text-primary)]">
+              <span className="font-store-mono tabular-nums font-semibold text-lg text-[var(--price-color)]">
                 {money(cartSubtotal)}
               </span>
             </div>
@@ -119,7 +119,7 @@ export function CartDrawer() {
                 setCartOpen(false);
                 navigate('checkout');
               }}
-              className="w-full py-3 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--btn-accent-text)] text-sm font-medium transition-colors cursor-pointer"
+              className="w-full py-3 rounded-md bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--btn-accent-text)] text-sm font-semibold transition-colors cursor-pointer"
             >
               {t('proceedCheckout')}
             </button>

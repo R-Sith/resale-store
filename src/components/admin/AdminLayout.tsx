@@ -83,7 +83,10 @@ export function AdminLayout() {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiRequest<AdminBootstrapData>('/api/admin/bootstrap');
+      const res = await apiRequest<AdminBootstrapData | null>('/api/admin/bootstrap');
+      if (!res || typeof res !== 'object' || !res.settings) {
+        throw new Error('Invalid admin response received from the server.');
+      }
       setData(res);
       void refreshCatalog();
     } catch (err) {

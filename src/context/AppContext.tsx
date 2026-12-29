@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { apiRequest, setAuthToken } from '../lib/api';
 import { formatMoney, getEffectiveSellingPrice } from '../shared/accounting';
 import { t as translate, type TranslationKey } from '../shared/i18n';
+import { buildAppHash, parseAppHash, type AppRoute } from '../shared/routing';
 import type {
   BusinessSettings,
   Category,
@@ -66,8 +67,10 @@ interface AppContextValue {
   authModalMode: 'customer' | 'staff' | 'setup';
   openAuthModal: (mode: 'customer' | 'staff' | 'setup') => void;
   closeAuthModal: () => void;
-  route: 'store' | 'checkout' | 'account' | 'admin';
-  navigate: (route: 'store' | 'checkout' | 'account' | 'admin') => void;
+  route: AppRoute;
+  activeProductId: string | null;
+  navigate: (route: Exclude<AppRoute, 'product'>) => void;
+  openProduct: (productId: string) => void;
   pushToast: (text: string, type?: 'success' | 'error' | 'info') => void;
   dismissToast: (id: string) => void;
   toasts: ToastMessage[];
@@ -91,7 +94,7 @@ function readStored<T extends string>(key: string, allowed: T[], fallback: T): T
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Language>(() => readStored(LANG_KEY, ['en', 'km'], 'en'));
-  const [theme, setThemeState] = useState<ThemeMode>(() => readStored(THEME_KEY, ['dark', 'light'], 'dark'));
+  const [theme, setThemeState] = useState<ThemeMode>(() => readStored(THEME_KEY, ['dark', 'light'], 'light'));
   const [currency, setCurrencyState] = useState<CurrencyCode>(() => readStored(CURRENCY_KEY, ['USD', 'KHR'], 'USD'));
 
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
@@ -120,11 +123,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<'customer' | 'staff' | 'setup'>('customer');
 
-  const [route, setRoute] = useState<'store' | 'checkout' | 'account' | 'admin'>(() => {
-    const hash = window.location.hash.replace('#', '');
-    if (hash === 'admin' || hash === 'checkout' || hash === 'account') return hash;
-    return 'store';
-  });
+  const initialRoute = useMemo(() => parseAppHash(window.location.hash), []);
+  const [route, setRoute] = useState<AppRoute>(initialRoute.route);
+  const [activeProductId, setActiveProductId] = useState<string | null>(initialRoute.productId);
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -208,17 +209,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setCatalogError(null);
     try {
       const data = await apiRequest<{
-        heroImage: string;
-        settings: BusinessSettings;
-        categories: Category[];
-        products: Product[];
-        adminClaimed: boolean;
-      }>('/api/public/catalog');
+        heroImage?: string;
+        settings?: BusinessSettings;
+        categories?: Category[];
+        products?: Product[];
+        adminClaimed?: boolean;
+      } | null>('/api/public/catalog');
+      if (!data || typeof data !== 'object' || !data.settings) {
+        throw new Error('Could not load store settings from the server.');
+      }
       setSettings(data.settings);
-      setCategories(data.categories);
-      setProducts(data.products);
-      setHeroImage(data.heroImage);
-      setAdminClaimed(data.adminClaimed);
+      setCategories(Array.isArray(data.categories) ? data.categories : []);
+      setProducts(Array.isArray(data.products) ? data.products : []);
+      setHeroImage(typeof data.heroImage === 'string' ? data.heroImage : '');
+      setAdminClaimed(Boolean(data.adminClaimed));
     } catch (err) {
       setCatalogError(err instanceof Error ? err.message : 'Failed to load catalog.');
     } finally {
@@ -229,12 +233,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const refreshAuthStatus = useCallback(async () => {
     try {
       const status = await apiRequest<{
-        adminClaimed: boolean;
-        requiresSetupPasscode: boolean;
-        user: PublicUser | null;
-      }>('/api/auth/status');
-      setAdminClaimed(status.adminClaimed);
-      setRequiresSetupPasscode(status.requiresSetupPasscode);
+        adminClaimed?: boolean;
+        requiresSetupPasscode?: boolean;
+        user?: PublicUser | null;
+      } | null>('/api/auth/status');
+      if (!status || typeof status !== 'object') return;
+      if (typeof status.adminClaimed === 'boolean') {
+        setAdminClaimed(status.adminClaimed);
+      }
+      setRequiresSetupPasscode(Boolean(status.requiresSetupPasscode));
       if (status.user) {
         setUser(status.user);
       }
@@ -250,20 +257,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const onHash = () => {
-      const hash = window.location.hash.replace('#', '');
-      if (hash === 'admin' || hash === 'checkout' || hash === 'account') {
-        setRoute(hash);
-      } else {
-        setRoute('store');
-      }
+      const parsed = parseAppHash(window.location.hash);
+      setRoute(parsed.route);
+      setActiveProductId(parsed.productId);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  const navigate = useCallback((next: 'store' | 'checkout' | 'account' | 'admin') => {
+  const navigate = useCallback((next: Exclude<AppRoute, 'product'>) => {
     setRoute(next);
-    window.location.hash = next === 'store' ? '' : `#${next}`;
+    setActiveProductId(null);
+    window.location.hash = buildAppHash(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const openProduct = useCallback((productId: string) => {
+    setRoute('product');
+    setActiveProductId(productId);
+    window.location.hash = buildAppHash('product', productId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -412,7 +424,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       openAuthModal,
       closeAuthModal,
       route,
+      activeProductId,
       navigate,
+      openProduct,
       pushToast,
       dismissToast,
       toasts,
@@ -423,7 +437,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       user, adminClaimed, requiresSetupPasscode, setSession, logout, refreshAuthStatus,
       cart, cartCount, cartSubtotal, addToCart, updateCartQty, removeFromCart, clearCart,
       cartOpen, authModalOpen, authModalMode, openAuthModal, closeAuthModal,
-      route, navigate, pushToast, dismissToast, toasts,
+      route, activeProductId, navigate, openProduct, pushToast, dismissToast, toasts,
     ],
   );
 

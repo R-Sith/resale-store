@@ -44,7 +44,7 @@ export function CheckoutView() {
     if (!settings) return [];
     const list: { key: PaymentMethod; label: string; instructions: string; accountInfo?: string }[] = [];
     (['cash_on_delivery', 'bank_transfer', 'manual_confirmation'] as PaymentMethod[]).forEach((key) => {
-      const cfg = settings.paymentMethods[key];
+      const cfg = settings.paymentMethods?.[key];
       if (cfg?.enabled) {
         list.push({
           key,
@@ -111,9 +111,9 @@ export function CheckoutView() {
     return (
       <main className="max-w-2xl mx-auto px-4 py-16">
         <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-8 space-y-6 text-center">
-          <CheckCircle2 className="h-12 w-12 mx-auto text-[var(--text-primary)]" />
+          <CheckCircle2 className="h-12 w-12 mx-auto text-[var(--stock-ok)]" />
           <div className="space-y-2">
-            <h1 className="font-editorial text-2xl font-normal text-[var(--text-primary)]">{t('orderConfirmedTitle')}</h1>
+            <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t('orderConfirmedTitle')}</h1>
             <p className="text-sm text-[var(--text-secondary)]">{t('orderConfirmedDesc')}</p>
           </div>
           <div className="border-t border-b border-[var(--border)] py-4 text-left space-y-2 text-sm">
@@ -140,7 +140,7 @@ export function CheckoutView() {
             <button
               type="button"
               onClick={() => navigate('store')}
-              className="px-6 py-2.5 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--btn-accent-text)] text-sm font-medium cursor-pointer"
+              className="px-6 py-2.5 rounded-md bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--btn-accent-text)] text-sm font-semibold cursor-pointer"
             >
               {t('continueShopping')}
             </button>
@@ -355,7 +355,7 @@ export function CheckoutView() {
               </div>
               <div className="flex justify-between font-bold text-base pt-2 border-t border-[var(--border)]">
                 <span>{t('total')}</span>
-                <span className="font-store-mono tabular-nums text-[var(--text-primary)]">
+                <span className="font-store-mono tabular-nums text-[var(--price-color)]">
                   {money(totals.totalAmount)}
                 </span>
               </div>
@@ -364,7 +364,7 @@ export function CheckoutView() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--btn-accent-text)] text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full py-3 rounded-md bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--btn-accent-text)] text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
             >
               {submitting ? t('loading') : t('placeOrder')}
             </button>
