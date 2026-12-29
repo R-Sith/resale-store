@@ -605,7 +605,7 @@ export function ProductDetailPage({
                     src={settings.logoUrl}
                     alt={storeName}
                     referrerPolicy="no-referrer"
-                    className="h-12 w-12 rounded-full object-cover bg-white shrink-0"
+                    className="h-11 w-auto max-w-[110px] object-contain shrink-0"
                   />
                 ) : (
                   <span className="h-12 w-12 rounded-full bg-white/15 text-white font-bold text-sm inline-flex items-center justify-center shrink-0">

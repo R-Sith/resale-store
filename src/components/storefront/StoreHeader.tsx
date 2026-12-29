@@ -100,7 +100,7 @@ export function StoreHeader({
               src={settings.logoUrl}
               alt=""
               referrerPolicy="no-referrer"
-              className="h-8 w-8 rounded-md object-contain shrink-0"
+              className="h-8 w-auto max-w-[140px] object-contain shrink-0"
             />
           ) : (
             <span

@@ -53,13 +53,21 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   return data as T;
 }
 
+export interface ImageUploadOptions {
+  preserveTransparency?: boolean;
+  maxDimension?: number;
+  quality?: number;
+}
+
 /**
- * Compresses an image file or dataUrl client-side using HTML Canvas before uploading.
+ * Compresses an image file or blob client-side using HTML Canvas before uploading.
+ * Preserves alpha transparency for PNG/WebP uploads (such as transparent logos).
  */
 export async function compressImageToDataUrl(
   source: File | Blob,
   maxDimension = 1280,
   quality = 0.82,
+  options?: Pick<ImageUploadOptions, 'preserveTransparency'>,
 ): Promise<string> {
   const objectUrl = URL.createObjectURL(source);
   try {
@@ -89,7 +97,19 @@ export async function compressImageToDataUrl(
     if (!ctx) {
       throw new Error('Image compression is not supported in this browser.');
     }
-    ctx.fillStyle = '#141414';
+
+    const mime = (source.type || '').toLowerCase();
+    const isTransparentType = mime === 'image/png' || mime === 'image/webp';
+    const keepAlpha = Boolean(options?.preserveTransparency) || isTransparentType;
+
+    if (keepAlpha) {
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+      const outputMime = mime === 'image/webp' ? 'image/webp' : 'image/png';
+      return canvas.toDataURL(outputMime, outputMime === 'image/webp' ? quality : undefined);
+    }
+
+    ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(img, 0, 0, width, height);
     return canvas.toDataURL('image/jpeg', quality);
@@ -98,8 +118,17 @@ export async function compressImageToDataUrl(
   }
 }
 
-export async function uploadImageFile(file: File | Blob, isPublicProof = false): Promise<string> {
-  const dataUrl = await compressImageToDataUrl(file);
+export async function uploadImageFile(
+  file: File | Blob,
+  isPublicProof = false,
+  options?: ImageUploadOptions,
+): Promise<string> {
+  const dataUrl = await compressImageToDataUrl(
+    file,
+    options?.maxDimension ?? 1280,
+    options?.quality ?? 0.82,
+    { preserveTransparency: options?.preserveTransparency },
+  );
   const endpoint = isPublicProof ? '/api/public/upload-proof' : '/api/uploads/image';
   const res = await apiRequest<{ url: string }>(endpoint, {
     method: 'POST',

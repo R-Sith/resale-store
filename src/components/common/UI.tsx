@@ -5,6 +5,9 @@ import { uploadImageFile } from '../../lib/api';
 
 export function BrandLogoMark({ logoUrl, name }: { logoUrl?: string; name: string }) {
   const [imgErr, setImgErr] = useState(false);
+  useEffect(() => {
+    setImgErr(false);
+  }, [logoUrl]);
   if (logoUrl && !imgErr) {
     return (
       <img
@@ -12,7 +15,7 @@ export function BrandLogoMark({ logoUrl, name }: { logoUrl?: string; name: strin
         alt={name}
         referrerPolicy="no-referrer"
         onError={() => setImgErr(true)}
-        className="h-7 w-7 rounded-md object-cover border border-[var(--border)] shrink-0"
+        className="h-8 w-auto max-w-[120px] object-contain shrink-0"
       />
     );
   }

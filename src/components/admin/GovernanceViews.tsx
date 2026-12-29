@@ -216,7 +216,10 @@ export function SettingsView({
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const url = await uploadImageFile(file);
+      const url = await uploadImageFile(file, false, {
+        preserveTransparency: true,
+        maxDimension: 640,
+      });
       setForm((prev) => ({ ...prev, logoUrl: url }));
       pushToast(t('successSaved'), 'success');
     } catch (err) {
@@ -277,8 +280,17 @@ export function SettingsView({
               {t('reset')}
             </button>
           )}
-          <input ref={logoInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => void handleUploadLogo(e)} />
+          <input
+            ref={logoInputRef}
+            type="file"
+            accept="image/png,image/webp,image/jpeg"
+            className="hidden"
+            onChange={(e) => void handleUploadLogo(e)}
+          />
         </div>
+        <p className="text-[11px] text-[var(--text-secondary)]">
+          PNG or WebP with transparent background supported (no background added).
+        </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block space-y-1">
