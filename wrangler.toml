@@ -1,12 +1,21 @@
-# Cloudflare D1 (SQL), KV, and R2 configuration template.
-# Fill in your real IDs after creating resources via `wrangler`:
+# Cloudflare D1 (SQL), KV, R2, and static assets configuration.
+# Replace YOUR_D1_DATABASE_ID and YOUR_KV_NAMESPACE_ID with the real IDs from:
 #   npx wrangler d1 create resale-store-db
 #   npx wrangler kv namespace create STORE_KV
 #   npx wrangler r2 bucket create resale-store-assets
-#   npx wrangler d1 execute resale-store-db --file=./cloudflare/schema.sql
+#   npx wrangler d1 execute resale-store-db --remote --file=./cloudflare/schema.sql
+#
+# Note: This serves the built Vite frontend from ./dist.
+# The Express/Node.js API (server.ts) runs separately (e.g. AI Studio, Render, Railway, Cloud Run)
+# unless you add a native Cloudflare Worker entry point (`main = "worker/index.ts"`).
 
 name = "resale-store-platform"
 compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"
 
 [[d1_databases]]
 binding = "DB"
