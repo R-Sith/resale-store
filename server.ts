@@ -22,6 +22,7 @@ import {
   ROLE_DEFAULT_PERMISSIONS,
   hasPermission,
 } from './src/shared/permissions.ts';
+import { resetBusinessDataToZero } from './src/shared/reset.ts';
 import type {
   CurrencyCode,
   OrderStatus,
@@ -1833,6 +1834,23 @@ app.put('/api/admin/settings', requirePermission('settings.manage'), async (req:
     return db.settings;
   });
   res.json({ settings });
+});
+
+app.post('/api/admin/reset-data', requirePermission('settings.manage'), async (req: AuthedRequest, res) => {
+  if (req.authUser?.role !== 'super_admin') {
+    res.status(403).json({ error: 'Only Super Admin can reset store data.' });
+    return;
+  }
+  const parsed = z.object({ confirm: z.literal('RESET') }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Type RESET to confirm.' });
+    return;
+  }
+  await withDbLock((db) => {
+    const next = resetBusinessDataToZero(db);
+    Object.assign(db, next);
+  });
+  res.json({ ok: true });
 });
 
 // ---------------------------------------------------------------------------

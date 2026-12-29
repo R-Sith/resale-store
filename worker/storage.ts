@@ -29,6 +29,22 @@ export async function ensureWorkerD1Schema(env: Env): Promise<void> {
   schemaInitialized = true;
 }
 
+export async function clearWorkerBusinessTables(env: Env): Promise<void> {
+  await ensureWorkerD1Schema(env);
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM categories'),
+    env.DB.prepare('DELETE FROM products'),
+    env.DB.prepare('DELETE FROM stock_movements'),
+    env.DB.prepare('DELETE FROM suppliers'),
+    env.DB.prepare('DELETE FROM purchases'),
+    env.DB.prepare('DELETE FROM orders'),
+    env.DB.prepare('DELETE FROM capital_transactions'),
+    env.DB.prepare('DELETE FROM expenses'),
+    env.DB.prepare('DELETE FROM financial_transactions'),
+    env.DB.prepare('DELETE FROM activity_logs'),
+  ]);
+}
+
 export async function readWorkerState(env: Env): Promise<DatabaseState> {
   await ensureWorkerD1Schema(env);
   const row = await env.DB.prepare('SELECT state_json FROM app_state_snapshot WHERE id = 1').first<{

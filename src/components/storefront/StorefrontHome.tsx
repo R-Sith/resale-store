@@ -371,11 +371,22 @@ export function StorefrontHome({
               onAction={() => void refreshCatalog()}
             />
           ) : filteredProducts.length === 0 ? (
-            <EmptyState
-              title={t('noProductsFound')}
-              actionLabel={t('clearFilters')}
-              onAction={clearFilters}
-            />
+            products.length === 0 ? (
+              <EmptyState
+                title={lang === 'km' ? 'មិនទាន់មានទំនិញនៅឡើយទេ' : 'No products yet'}
+                description={
+                  lang === 'km'
+                    ? 'សូមចូលទៅកាន់ផ្ទាំង Admin ដើម្បីបង្កើតប្រភេទទំនិញ និងបន្ថែមទំនិញដំបូងរបស់អ្នក។'
+                    : 'Your store is starting fresh at 0. Sign in to Admin to add your categories and first products.'
+                }
+              />
+            ) : (
+              <EmptyState
+                title={t('noProductsFound')}
+                actionLabel={t('clearFilters')}
+                onAction={clearFilters}
+              />
+            )
           ) : (
             <div
               className={`grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 ${

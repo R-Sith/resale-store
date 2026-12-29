@@ -35,9 +35,11 @@ import {
   validateAndDecodeImage,
   verifyPassword,
 } from './crypto.ts';
+import { resetBusinessDataToZero } from '../src/shared/reset.ts';
 import {
   appendWorkerActivityLog,
   buildPublicCatalogPayload,
+  clearWorkerBusinessTables,
   readWorkerState,
   saveWorkerState,
 } from './storage.ts';
@@ -1943,6 +1945,23 @@ async function handleApi(request: Request, env: Env, url: URL): Promise<Response
       });
       await saveWorkerState(env, db);
       return json({ settings: db.settings });
+    }
+
+    // Super Admin: Reset all business/accounting data to zero (preserves users & store settings)
+    if (method === 'POST' && pathname === '/api/admin/reset-data') {
+      if (authUser.role !== 'super_admin') {
+        return json({ error: 'Only Super Admin can reset store data.' }, 403);
+      }
+      const body = await readJsonBody(request);
+      if (!body.ok) return json({ error: 'Invalid JSON request body.' }, 400);
+      const parsed = z.object({ confirm: z.literal('RESET') }).safeParse(body.data);
+      if (!parsed.success) {
+        return json({ error: 'Type RESET to confirm.' }, 400);
+      }
+      const resetState = resetBusinessDataToZero(db);
+      await clearWorkerBusinessTables(env);
+      await saveWorkerState(env, resetState);
+      return json({ ok: true });
     }
   }
 

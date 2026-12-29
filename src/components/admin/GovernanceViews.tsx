@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Eraser, Plus, Upload } from 'lucide-react';
+import { Eraser, Plus, Trash2, Upload } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { apiRequest, uploadImageFile } from '../../lib/api';
 import { stripLogoBackgroundToPngBlob } from '../../lib/removeBg';
@@ -208,10 +208,13 @@ export function SettingsView({
   data: AdminBootstrapData;
   onReload: () => Promise<void>;
 }) {
-  const { t, refreshCatalog, setLang, setTheme, setCurrency, pushToast } = useApp();
+  const { t, user, refreshCatalog, setLang, setTheme, setCurrency, pushToast } = useApp();
   const [form, setForm] = useState<BusinessSettings>(data.settings);
   const [saving, setSaving] = useState(false);
   const [removingBg, setRemovingBg] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetConfirm, setResetConfirm] = useState('');
+  const [resetting, setResetting] = useState(false);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleUploadLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -244,6 +247,29 @@ export function SettingsView({
       pushToast(err instanceof Error ? err.message : t('errorGeneric'), 'error');
     } finally {
       setRemovingBg(false);
+    }
+  };
+
+  const handleResetData = async () => {
+    if (resetConfirm.trim() !== 'RESET') {
+      pushToast('Please type RESET to confirm.', 'error');
+      return;
+    }
+    setResetting(true);
+    try {
+      await apiRequest('/api/admin/reset-data', {
+        method: 'POST',
+        body: JSON.stringify({ confirm: 'RESET' }),
+      });
+      setResetOpen(false);
+      setResetConfirm('');
+      await onReload();
+      await refreshCatalog();
+      pushToast('All store data has been reset to 0.', 'success');
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : t('errorGeneric'), 'error');
+    } finally {
+      setResetting(false);
     }
   };
 
@@ -609,6 +635,65 @@ export function SettingsView({
           </div>
         </div>
       </section>
+
+      {user?.role === 'super_admin' && (
+        <section className="bg-[var(--surface)] border border-red-500/40 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="text-sm font-semibold text-red-500">Reset All Data to 0</h3>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Clears all categories, products, stock movements, orders, purchases, suppliers, expenses, capital, working capital, and logs. Keeps your Admin account and store branding/settings.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setResetConfirm('');
+              setResetOpen(true);
+            }}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg border border-red-500/50 text-red-500 hover:bg-red-500/10 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Reset to 0
+          </button>
+        </section>
+      )}
+
+      <Modal open={resetOpen} onClose={() => setResetOpen(false)} title="Reset All Data to 0" size="sm">
+        <div className="space-y-4">
+          <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+            This permanently deletes all products, categories, stock history, orders, purchases, suppliers, capital entries, expenses, working capital balances, and audit logs. Your Admin login and branding settings will be kept.
+          </p>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-[var(--text-primary)]">
+              Type <span className="font-mono font-bold">RESET</span> to confirm
+            </span>
+            <input
+              type="text"
+              value={resetConfirm}
+              onChange={(e) => setResetConfirm(e.target.value)}
+              placeholder="RESET"
+              className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] text-sm font-mono"
+            />
+          </label>
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setResetOpen(false)}
+              className="px-4 py-2 rounded-lg border border-[var(--border)] text-xs cursor-pointer"
+            >
+              {t('cancel')}
+            </button>
+            <button
+              type="button"
+              disabled={resetting || resetConfirm.trim() !== 'RESET'}
+              onClick={() => void handleResetData()}
+              className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold disabled:opacity-40 cursor-pointer"
+            >
+              {resetting ? t('loading') : 'Confirm Reset'}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </form>
   );
 }
