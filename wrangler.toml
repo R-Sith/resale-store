@@ -1,21 +1,27 @@
-# Cloudflare D1 (SQL), KV, R2, and static assets configuration.
-# Replace YOUR_D1_DATABASE_ID and YOUR_KV_NAMESPACE_ID with the real IDs from:
+# Full-stack Cloudflare Workers deployment: frontend (./dist) + API (worker/index.ts)
+# with native D1 (SQL), KV, and R2 bindings.
+#
+# Setup steps:
 #   npx wrangler d1 create resale-store-db
 #   npx wrangler kv namespace create STORE_KV
 #   npx wrangler r2 bucket create resale-store-assets
 #   npx wrangler d1 execute resale-store-db --remote --file=./cloudflare/schema.sql
+#   # Paste your D1 database_id and KV id below, then:
+#   npm run build && npx wrangler deploy
 #
-# Note: This serves the built Vite frontend from ./dist.
-# The Express/Node.js API (server.ts) runs separately (e.g. AI Studio, Render, Railway, Cloud Run)
-# unless you add a native Cloudflare Worker entry point (`main = "worker/index.ts"`).
+# Optional: protect initial Super Admin claim with a one-time passcode:
+#   npx wrangler secret put ADMIN_BOOTSTRAP_PASSCODE
 
 name = "resale-store-platform"
+main = "worker/index.ts"
 compatibility_date = "2025-01-01"
 compatibility_flags = ["nodejs_compat"]
 
 [assets]
 directory = "./dist"
+binding = "ASSETS"
 not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
 
 [[d1_databases]]
 binding = "DB"
