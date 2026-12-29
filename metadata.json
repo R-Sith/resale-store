@@ -1,0 +1,6 @@
+{
+  "name": "Resale Commerce Platform",
+  "description": "Full-stack bilingual (English & Khmer) resale e-commerce storefront with inventory, capital, working capital, accounting, and analytics.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

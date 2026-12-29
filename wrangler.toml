@@ -1,0 +1,23 @@
+# Cloudflare D1 (SQL), KV, and R2 configuration template.
+# Fill in your real IDs after creating resources via `wrangler`:
+#   npx wrangler d1 create resale-store-db
+#   npx wrangler kv namespace create STORE_KV
+#   npx wrangler r2 bucket create resale-store-assets
+#   npx wrangler d1 execute resale-store-db --file=./cloudflare/schema.sql
+
+name = "resale-store-platform"
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "resale-store-db"
+database_id = "YOUR_D1_DATABASE_ID"
+migrations_dir = "cloudflare"
+
+[[kv_namespaces]]
+binding = "STORE_KV"
+id = "YOUR_KV_NAMESPACE_ID"
+
+[[r2_buckets]]
+binding = "STORE_R2"
+bucket_name = "resale-store-assets"
