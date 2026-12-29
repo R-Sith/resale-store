@@ -30,7 +30,7 @@ export function StoreFooter() {
                 src={settings.logoUrl}
                 alt=""
                 referrerPolicy="no-referrer"
-                className="h-8 w-auto max-w-[140px] object-contain shrink-0"
+                className="h-9 w-auto max-w-[150px] object-contain shrink-0"
               />
             ) : (
               <span

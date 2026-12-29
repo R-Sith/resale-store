@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { Plus, Upload } from 'lucide-react';
+import { Eraser, Plus, Upload } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { apiRequest, uploadImageFile } from '../../lib/api';
+import { stripLogoBackgroundToPngBlob } from '../../lib/removeBg';
 import { ALL_PERMISSIONS, ROLE_DEFAULT_PERMISSIONS, STAFF_ROLES } from '../../shared/permissions';
 import { PERMISSION_LABELS, ROLE_LABELS } from '../../shared/i18n';
 import type { BusinessSettings, CurrencyCode, Language, PermissionKey, ThemeMode, UserRole } from '../../shared/types';
@@ -210,6 +211,7 @@ export function SettingsView({
   const { t, refreshCatalog, setLang, setTheme, setCurrency, pushToast } = useApp();
   const [form, setForm] = useState<BusinessSettings>(data.settings);
   const [saving, setSaving] = useState(false);
+  const [removingBg, setRemovingBg] = useState(false);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleUploadLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -224,6 +226,24 @@ export function SettingsView({
       pushToast(t('successSaved'), 'success');
     } catch (err) {
       pushToast(err instanceof Error ? err.message : t('errorGeneric'), 'error');
+    }
+  };
+
+  const handleRemoveLogoBg = async () => {
+    if (!form.logoUrl) return;
+    setRemovingBg(true);
+    try {
+      const transparentBlob = await stripLogoBackgroundToPngBlob(form.logoUrl, 46);
+      const url = await uploadImageFile(transparentBlob, false, {
+        preserveTransparency: true,
+        maxDimension: 640,
+      });
+      setForm((prev) => ({ ...prev, logoUrl: url }));
+      pushToast('Background removed! Click Save Settings to apply.', 'success');
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : t('errorGeneric'), 'error');
+    } finally {
+      setRemovingBg(false);
     }
   };
 
@@ -261,7 +281,7 @@ export function SettingsView({
       {/* Branding (editable temporary business name, logo, favicon!) */}
       <section className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 space-y-4">
         <h3 className="text-sm font-semibold">{t('brandingSection')}</h3>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           <BrandLogoMark logoUrl={form.logoUrl} name={form.businessNameEn} />
           <button
             type="button"
@@ -272,13 +292,24 @@ export function SettingsView({
             {t('uploadPhoto')} ({t('logoUrl')})
           </button>
           {form.logoUrl && (
-            <button
-              type="button"
-              onClick={() => setForm((p) => ({ ...p, logoUrl: '' }))}
-              className="text-xs text-red-500 cursor-pointer"
-            >
-              {t('reset')}
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={removingBg}
+                onClick={() => void handleRemoveLogoBg()}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border)] text-xs font-medium hover:border-[var(--accent)] disabled:opacity-50 cursor-pointer"
+              >
+                <Eraser className="h-3.5 w-3.5" />
+                {removingBg ? t('loading') : 'Remove Background'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setForm((p) => ({ ...p, logoUrl: '' }))}
+                className="text-xs text-red-500 cursor-pointer"
+              >
+                {t('reset')}
+              </button>
+            </>
           )}
           <input
             ref={logoInputRef}
@@ -289,7 +320,7 @@ export function SettingsView({
           />
         </div>
         <p className="text-[11px] text-[var(--text-secondary)]">
-          PNG or WebP with transparent background supported (no background added).
+          PNG or WebP transparent logos keep no background automatically. For logos with a solid black or white box, click Remove Background then Save Settings.
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
